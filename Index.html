@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Management App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .book-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .book-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .sidebar {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+            }
+            to {
+                transform: translateX(0);
+            }
+        }
+        
+        .modal {
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+    
+    <script type="module">
+        // Book Management App
+        let books = [
+            {
+                id: '1',
+                title: 'The Great Gatsby',
+                author: 'F. Scott Fitzgerald',
+                price: '$14.99',
+                coverImageURL: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=400&h=600&fit=crop'
+            },
+            {
+                id: '2',
+                title: '1984',
+                author: 'George Orwell',
+                price: '$14.99',
+                coverImageURL: 'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=400&h=600&fit=crop'
+            },
+            {
+                id: '3',
+                title: 'To Kill a Mockingbird',
+                author: 'Harper Lee',
+                price: '$14.99',
+                coverImageURL: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400&h=600&fit=crop'
+            },
+            {
+                id: '4',
+                title: 'Pride and Prejudice',
+                author: 'Jane Austen',
+                price: '$14.99',
+                coverImageURL: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400&h=600&fit=crop'
+            },
+            {
+                id: '5',
+                title: 'The Catcher in the Rye',
+                author: 'J.D. Salinger',
+                price: '$43.49',
+                coverImageURL: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=400&h=600&fit=crop'
+            },
+            {
+                id: '6',
+                title: 'The Hobbit',
+                author: 'J.R.R. Tolkien',
+                price: '$14.99',
+                coverImageURL: 'https://images.unsplash.com/photo-1621351183012-e2f9972dd9bf?w=400&h=600&fit=crop'
+            }
+        ];
+
+        let state = {
+            sidebarOpen: false,
+            modalOpen: false,
+            editingBook: null,
+            viewingBook: null,
+            formData: {
+                title: '',
+                author: '',
+                price: '',
+                coverImageURL: ''
+            }
+        };
+
+        function render() {
+            const app = document.getElementById('app');
+            app.innerHTML = `
+                ${renderHeader()}
+                ${renderBookGrid()}
+                ${state.sidebarOpen ? renderSidebar() : ''}
+                ${state.modalOpen ? renderModal() : ''}
+            `;
+            attachEventListeners();
+        }
+
+        function renderHeader() {
+            return `
+                <header class="bg-white shadow-md sticky top-0 z-30">
+                    <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex justify-between items-center">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-8 h-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                            </svg>
+                            <h1 class="text-2xl font-bold text-gray-800">Book Management</h1>
+                        </div>
+                        <button onclick="openSidebar()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                            </svg>
+                            Add Book
+                        </button>
+                    </div>
+                </header>
+            `;
+        }
+
+        function renderBookGrid() {
+            return `
+                <main class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 bg-gradient-to-br from-purple-50 to-blue-50 min-h-screen">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        ${books.map(book => `
+                            <div class="book-card bg-white rounded-xl shadow-lg overflow-hidden">
+                                <div class="h-64 overflow-hidden bg-gray-100">
+                                    <img src="${book.coverImageURL}" alt="${book.title}" 
+                                         class="w-full h-full object-cover"
+                                         onerror="this.src='https://via.placeholder.com/400x600?text=No+Image'">
+                                </div>
+                                <div class="p-5">
+                                    <h3 class="text-xl font-bold text-gray-800 mb-2 truncate">${book.title}</h3>
+                                    <p class="text-gray-600 mb-1">by ${book.author}</p>
+                                    <p class="text-purple-600 font-bold text-lg mb-4">${book.price}</p>
+                                    
+                                    <div class="flex gap-2">
+                                        <button onclick="editBook('${book.id}')" 
+                                                class="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg flex items-center justify-center gap-2 transition-colors">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                            </svg>
+                                            Edit
+                                        </button>
+                                        <button onclick="deleteBook('${book.id}')" 
+                                                class="flex-1 bg-red-500 hover:bg-red-600 text-white py-2 rounded-lg flex items-center justify-center gap-2 transition-colors">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                            </svg>
+                                            Delete
+                                        </button>
+                                        <button onclick="viewBook('${book.id}')" 
+                                                class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-2 rounded-lg flex items-center justify-center gap-2 transition-colors">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                            </svg>
+                                            View
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </main>
+            `;
+        }
+
+        function renderSidebar() {
+            return `
+                <div class="fixed inset-0 z-40" onclick="closeSidebar()">
+                    <div class="absolute inset-0 bg-black bg-opacity-50"></div>
+                </div>
+                <div class="sidebar fixed right-0 top-0 h-full w-96 bg-white shadow-2xl z-50 p-6 overflow-y-auto" onclick="event.stopPropagation()">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">
+                            ${state.editingBook ? 'Edit Book' : 'Add New Book'}
+                        </h2>
+                        <button onclick="closeSidebar()" class="text-gray-500 hover:text-gray-700">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Title</label>
+                            <input type="text" id="titleInput" value="${state.formData.title}" 
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="Enter book title">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Author</label>
+                            <input type="text" id="authorInput" value="${state.formData.author}"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="Enter author name">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Price</label>
+                            <input type="text" id="priceInput" value="${state.formData.price}"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="e.g., $12.99">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Cover Image URL</label>
+                            <input type="url" id="imageInput" value="${state.formData.coverImageURL}"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="Enter image URL">
+                        </div>
+
+                        ${state.formData.coverImageURL ? `
+                            <div class="mt-4">
+                                <p class="text-sm font-medium text-gray-700 mb-2">Preview:</p>
+                                <img src="${state.formData.coverImageURL}" alt="Preview" 
+                                     class="w-full h-48 object-cover rounded-lg"
+                                     onerror="this.src='https://via.placeholder.com/400x600?text=Invalid+URL'">
+                            </div>
+                        ` : ''}
+
+                        <div class="flex gap-3 pt-4">
+                            <button onclick="submitForm()" 
+                                    class="flex-1 bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-lg font-medium transition-colors">
+                                ${state.editingBook ? 'Update Book' : 'Add Book'}
+                            </button>
+                            <button onclick="closeSidebar()" 
+                                    class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 py-3 rounded-lg font-medium transition-colors">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderModal() {
+            if (!state.viewingBook) return '';
+            
+            return `
+                <div class="modal fixed inset-0 z-50 flex items-center justify-center" onclick="closeModal()">
+                    <div class="absolute inset-0 bg-black bg-opacity-50"></div>
+                    <div class="relative bg-white rounded-xl shadow-2xl p-6 w-96 max-w-full m-4" onclick="event.stopPropagation()">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-2xl font-bold text-gray-800">Book Details</h2>
+                            <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+                        
+                        <img src="${state.viewingBook.coverImageURL}" alt="${state.viewingBook.title}" 
+                             class="w-full h-64 object-cover rounded-lg mb-4">
+                        
+                        <div class="space-y-3">
+                            <div>
+                                <p class="text-sm text-gray-600">Title</p>
+                                <p class="text-lg font-semibold text-gray-800">${state.viewingBook.title}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-600">Author</p>
+                                <p class="text-lg font-semibold text-gray-800">${state.viewingBook.author}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-600">Price</p>
+                                <p class="text-lg font-semibold text-purple-600">${state.viewingBook.price}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function attachEventListeners() {
+            const inputs = ['titleInput', 'authorInput', 'priceInput', 'imageInput'];
+            inputs.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('input', (e) => {
+                        const field = id.replace('Input', '');
+                        state.formData[field === 'image' ? 'coverImageURL' : field] = e.target.value;
+                        render();
+                    });
+                }
+            });
+        }
+
+        window.openSidebar = () => {
+            state.sidebarOpen = true;
+            state.formData = { title: '', author: '', price: '', coverImageURL: '' };
+            state.editingBook = null;
+            render();
+        };
+
+        window.closeSidebar = () => {
+            state.sidebarOpen = false;
+            state.editingBook = null;
+            render();
+        };
+
+        window.closeModal = () => {
+            state.modalOpen = false;
+            state.viewingBook = null;
+            render();
+        };
+
+        window.editBook = (id) => {
+            const book = books.find(b => b.id === id);
+            state.editingBook = book;
+            state.formData = { ...book };
+            state.sidebarOpen = true;
+            render();
+        };
+
+        window.deleteBook = (id) => {
+            if (confirm('Are you sure you want to delete this book?')) {
+                books = books.filter(b => b.id !== id);
+                render();
+            }
+        };
+
+        window.viewBook = (id) => {
+            state.viewingBook = books.find(b => b.id === id);
+            state.modalOpen = true;
+            render();
+        };
+
+        window.submitForm = () => {
+            const { title, author, price, coverImageURL } = state.formData;
+            
+            if (!title || !author || !price || !coverImageURL) {
+                alert('Please fill in all fields');
+                return;
+            }
+
+            if (state.editingBook) {
+                books = books.map(b => b.id === state.editingBook.id ? { ...b, title, author, price, coverImageURL } : b);
+            } else {
+                books.push({
+                    id: Date.now().toString(),
+                    title,
+                    author,
+                    price,
+                    coverImageURL
+                });
+            }
+
+            closeSidebar();
+        };
+
+        render();
+    </script>
+</body>
+</html>
